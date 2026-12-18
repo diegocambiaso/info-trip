@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Viaje Rápido">
+  <defs>
+    <clipPath id="clip">
+      <rect width="512" height="512" rx="112" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="512" height="512" fill="#006399" />
+    <circle cx="408" cy="104" r="280" fill="#1DA1F2" fill-opacity="0.28" />
+    <circle cx="104" cy="512" r="280" fill="#0F1419" fill-opacity="0.2" />
+    <circle cx="256" cy="256" r="174" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-opacity="0.96" />
+    <polygon points="340,172 297,297 215,215" fill="#FFFFFF" />
+    <polygon points="172,340 215,215 297,297" fill="#E8F2FF" fill-opacity="0.86" />
+    <circle cx="256" cy="256" r="19" fill="#006399" />
+  </g>
+</svg>

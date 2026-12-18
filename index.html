@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="description" content="Divisas, emergencias y datos personales de viaje en una PWA 100% offline con bóveda cifrada.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Viaje Rápido">
+  <title>Viaje Rápido</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== VISTA 1: DIVISAS ==================== -->
+    <section id="view-divisas" class="view-panel" aria-labelledby="title-divisas">
+      <header class="page-header">
+        <div class="page-header-row">
+          <h1 id="title-divisas" class="page-title">Divisas</h1>
+          <div class="page-header-actions">
+            <span id="net-status-badge" role="status" class="badge badge-success">
+              <span id="net-status-dot" class="status-dot" aria-hidden="true"></span>
+              <span id="net-status-text">En línea</span>
+            </span>
+            <button id="refresh-rates-btn" type="button" class="btn-icon" aria-label="Actualizar cotizaciones ahora" title="Actualizar cotizaciones">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p id="rates-updated-text" class="page-subtitle tabular-nums">
+          Cargando última cotización...
+        </p>
+      </header>
+
+      <main class="main-content">
+        <div id="rates-stale-banner" class="alert-banner alert-warning" role="status" hidden>
+          <div class="alert-text">
+            <strong>Cotizaciones desactualizadas (+24 h)</strong>
+            <span>Mostrando el último respaldo guardado. Actualiza cuando tengas conexión.</span>
+          </div>
+        </div>
+
+        <!-- Monto y moneda base -->
+        <section aria-label="Monto y moneda base" class="card card-gap-md">
+          <label class="input-group">
+            <span class="field-label-md">Monto a convertir</span>
+            <div class="amount-input-wrap">
+              <span id="base-symbol" class="amount-symbol" aria-hidden="true">$</span>
+              <input
+                id="amount-input"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                value="100"
+                placeholder="0"
+                aria-describedby="amount-hint"
+                class="amount-input tabular-nums"
+              >
+            </div>
+            <span id="amount-hint" class="input-hint">Toca una moneda base para recalcular</span>
+          </label>
+
+          <div role="group" aria-label="Selector rápido de moneda base" class="base-grid">
+            <button type="button" data-base="USD" aria-pressed="true" class="base-btn is-active">USD</button>
+            <button type="button" data-base="EUR" aria-pressed="false" class="base-btn">EUR</button>
+            <button type="button" data-base="ARS" aria-pressed="false" class="base-btn">ARS</button>
+            <button type="button" data-base="COP" aria-pressed="false" class="base-btn">COP</button>
+          </div>
+        </section>
+
+        <!-- Conversiones -->
+        <section aria-label="Conversiones en tiempo real" class="stack-md">
+          <div class="section-header-row">
+            <h2 class="section-title">Equivalencias</h2>
+            <div role="group" aria-label="Tipo de cambio para peso argentino" class="ars-selector">
+              <button type="button" data-ars-variant="mep" aria-pressed="true" class="ars-btn is-active">MEP</button>
+              <button type="button" data-ars-variant="blue" aria-pressed="false" class="ars-btn">Blue</button>
+              <button type="button" data-ars-variant="oficial" aria-pressed="false" class="ars-btn">Oficial</button>
+            </div>
+          </div>
+
+          <div id="rates-grid" class="rates-grid">
+            <article data-currency-card="ARS" class="card card-gap-xs">
+              <header class="card-header">
+                <h3 class="card-title">Peso Argentino</h3>
+                <span class="badge-code ars-card-tag">ARS · MEP</span>
+              </header>
+              <div class="stack-xs">
+                <p class="rate-value tabular-nums">—</p>
+                <p class="rate-unit tabular-nums">—</p>
+              </div>
+            </article>
+
+            <article data-currency-card="COP" class="card card-gap-xs">
+              <header class="card-header">
+                <h3 class="card-title">Peso Colombiano</h3>
+                <span class="badge-code">COP</span>
+              </header>
+              <div class="stack-xs">
+                <p class="rate-value tabular-nums">—</p>
+                <p class="rate-unit tabular-nums">—</p>
+              </div>
+            </article>
+
+            <article data-currency-card="EUR" class="card card-gap-xs">
+              <header class="card-header">
+                <h3 class="card-title">Euro</h3>
+                <span class="badge-code">EUR</span>
+              </header>
+              <div class="stack-xs">
+                <p class="rate-value tabular-nums">—</p>
+                <p class="rate-unit tabular-nums">—</p>
+              </div>
+            </article>
+
+            <article data-currency-card="USD" class="card card-gap-xs" hidden>
+              <header class="card-header">
+                <h3 class="card-title">Dólar Estadounidense</h3>
+                <span class="badge-code">USD</span>
+              </header>
+              <div class="stack-xs">
+                <p class="rate-value tabular-nums">—</p>
+                <p class="rate-unit tabular-nums">—</p>
+              </div>
+            </article>
+          </div>
+
+          <p id="rates-source-text" class="rate-meta">Fuentes: —</p>
+        </section>
+      </main>
+    </section>
+
+    <!-- ==================== VISTA 2: EMERGENCIAS ==================== -->
+    <section id="view-emergencias" class="view-panel" aria-labelledby="title-emergencias" hidden>
+      <header class="page-header">
+        <h1 id="title-emergencias" class="page-title">Emergencias</h1>
+        <p class="page-subtitle">Acceso rápido médico y asistencia inmediata 24/7</p>
+      </header>
+
+      <main class="main-content">
+        <div id="emergency-demo-banner" class="alert-banner alert-info" hidden>
+          <div class="alert-text">
+            <strong>Modo demostración</strong>
+            <span>Estos datos son ficticios. Importa o crea tu bóveda cifrada para guardar tu ficha real en este móvil.</span>
+          </div>
+          <button id="em-setup-vault-btn" type="button" class="alert-action">Configurar</button>
+        </div>
+
+        <!-- Ficha médica crítica -->
+        <article class="card-white">
+          <header class="medical-header">
+            <div class="medical-header-title">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              </svg>
+              <h2>Ficha médica crítica</h2>
+            </div>
+            <span id="em-blood-pill" class="blood-pill">—</span>
+          </header>
+
+          <div class="card-body">
+            <div class="stack-xs">
+              <span class="field-label">Nombre completo</span>
+              <p id="em-full-name" class="value-title">—</p>
+            </div>
+
+            <div class="medical-grid-2">
+              <div class="stack-xs">
+                <span class="field-label">Grupo sanguíneo</span>
+                <p id="em-blood-detail" class="blood-value">—</p>
+              </div>
+              <div class="stack-xs">
+                <span class="field-label">Alergias</span>
+                <p id="em-allergies" class="value-body">—</p>
+              </div>
+            </div>
+
+            <div id="em-notes-row" class="stack-xs divider-top" hidden>
+              <span class="field-label">Notas médicas</span>
+              <p id="em-notes" class="value-body"></p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Seguro de viaje -->
+        <article class="card card-gap-md">
+          <header class="row-between">
+            <div class="stack-xs">
+              <span class="field-label">Seguro de viaje</span>
+              <h2 id="em-insurance-provider" class="card-title">—</h2>
+            </div>
+            <span id="em-insurance-status" role="status" class="badge badge-success">Activa</span>
+          </header>
+
+          <div class="row-between divider-top">
+            <div class="stack-xs">
+              <span class="field-label">Número de póliza</span>
+              <p id="em-policy-number" class="value-title tabular-nums">—</p>
+            </div>
+            <button id="em-copy-policy-btn" type="button" class="btn-copy">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span class="copy-label">Copiar</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Llamadas directas -->
+        <section aria-label="Llamadas directas de emergencia" class="stack-md">
+          <h2 class="section-title">Llamada directa</h2>
+          <div id="em-call-list" class="stack-md"></div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ==================== VISTA 3: MIS DATOS ==================== -->
+    <section id="view-mis-datos" class="view-panel" aria-labelledby="title-mis-datos" hidden>
+      <header class="page-header">
+        <div class="page-header-row">
+          <div class="stack-xs">
+            <h1 id="title-mis-datos" class="page-title">Mis datos</h1>
+            <p class="page-subtitle">Toca Copiar para llenar formularios rápido</p>
+          </div>
+          <div class="page-header-actions">
+            <button id="privacy-toggle" type="button" class="btn-icon" aria-label="Mostrar datos sensibles en pantalla" aria-pressed="true" hidden>
+              <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+            <button id="open-vault-modal-btn" type="button" class="btn-icon" aria-label="Editar datos o respaldar bóveda" title="Editar y respaldar" hidden>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+            <button id="lock-now-btn" type="button" class="btn-icon" aria-label="Bloquear bóveda ahora" title="Bloquear ahora" hidden>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="main-content">
+        <div id="crypto-warning-banner" class="alert-banner alert-error" role="alert" hidden>
+          <div class="alert-text">
+            <strong>Cifrado no disponible en este contexto</strong>
+            <span>Abre la app desde HTTPS (como GitHub Pages) o localhost para habilitar Web Crypto API.</span>
+          </div>
+        </div>
+
+        <!-- Estado 1: Sin bóveda configurada en el dispositivo -->
+        <section id="vault-empty-state" class="lock-card" aria-label="Configurar bóveda cifrada">
+          <div class="lock-icon-circle" aria-hidden="true">
+            <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <div class="stack-xs">
+            <h2 class="card-title">Bóveda cifrada local</h2>
+            <p class="page-subtitle">
+              El repositorio público no contiene datos personales. Importa tu archivo cifrado (.enc), tu borrador JSON privado o crea una bóveda nueva en este dispositivo.
+            </p>
+          </div>
+          <div class="stack-sm">
+            <button id="import-vault-btn" type="button" class="btn-action btn-primary btn-compact">
+              Importar archivo (.enc o .json)
+            </button>
+            <button id="create-vault-btn" type="button" class="btn-action btn-secondary btn-compact">
+              Crear bóveda nueva
+            </button>
+          </div>
+        </section>
+
+        <!-- Estado 2: Bóveda guardada pero bloqueada -->
+        <section id="vault-lock-screen" class="lock-card" aria-label="Desbloquear bóveda" hidden>
+          <div class="lock-icon-circle" aria-hidden="true">
+            <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <div class="stack-xs">
+            <h2 class="card-title">Bóveda bloqueada</h2>
+            <p class="page-subtitle">
+              Ingresa tu clave o PIN para descifrar tus datos solo en la memoria de este dispositivo. Se bloquea tras 5 min de inactividad.
+            </p>
+          </div>
+
+          <form id="unlock-form" class="stack-md">
+            <label class="stack-xs">
+              <span class="field-label-md">Clave o PIN</span>
+              <input id="unlock-passphrase" type="password" required autocomplete="current-password" placeholder="Ingresa tu clave o PIN" class="text-input">
+            </label>
+            <p id="unlock-error" class="form-error" role="alert" hidden></p>
+            <button id="unlock-submit-btn" type="submit" class="btn-action btn-primary btn-compact">
+              Desbloquear Mis datos
+            </button>
+          </form>
+
+          <div class="stack-sm divider-top">
+            <button id="lock-import-btn" type="button" class="btn-action btn-ghost btn-compact">
+              Importar otro archivo (.enc / .json)
+            </button>
+            <button id="lock-wipe-btn" type="button" class="btn-action btn-danger-outline btn-compact">
+              Borrar bóveda de este dispositivo
+            </button>
+          </div>
+        </section>
+
+        <!-- Estado 3: Bóveda desbloqueada -->
+        <section id="vault-unlocked-section" class="stack-md" hidden>
+          <div id="backup-dirty-banner" class="alert-banner alert-warning" role="status" hidden>
+            <div class="alert-text">
+              <strong>Cambios sin respaldar</strong>
+              <span>Descarga un archivo .enc actualizado para conservar una copia segura fuera del navegador.</span>
+            </div>
+            <button id="export-banner-btn" type="button" class="alert-action">Exportar .enc</button>
+          </div>
+
+          <div id="mis-datos-accordions" class="accordion-list"></div>
+        </section>
+      </main>
+    </section>
+
+    <!-- Input oculto para importar archivos .enc / .json -->
+    <input id="vault-file-input" type="file" accept=".enc,.json,application/json" hidden>
+
+    <!-- Barra de navegación inferior fija -->
+    <nav aria-label="Navegación principal" class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button type="button" data-tab="divisas" aria-current="page" class="nav-tab is-active">
+          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"></path>
+            <path d="M12 6v2"></path>
+            <path d="M12 16v2"></path>
+          </svg>
+          <span>Divisas</span>
+        </button>
+
+        <button type="button" data-tab="emergencias" class="nav-tab">
+          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="14" rx="2"></rect>
+            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <path d="M12 10v6"></path>
+            <path d="M9 13h6"></path>
+          </svg>
+          <span>Emergencias</span>
+        </button>
+
+        <button type="button" data-tab="mis-datos" class="nav-tab">
+          <svg class="icon nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <circle cx="9" cy="10" r="2"></circle>
+            <path d="M6 16c0-1.5 1.5-2.5 3-2.5s3 1 3 2.5"></path>
+            <line x1="15" y1="9" x2="18" y2="9"></line>
+            <line x1="15" y1="13" x2="18" y2="13"></line>
+          </svg>
+          <span>Mis datos</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Modal de bóveda / editor -->
+  <div id="vault-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-sheet">
+      <header class="modal-header">
+        <h2 id="modal-title" class="modal-title">Bóveda</h2>
+        <button id="modal-close-btn" type="button" class="btn-icon" aria-label="Cerrar ventana">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </header>
+
+      <div id="modal-tabs" class="modal-tabs" hidden>
+        <button type="button" data-modal-tab="emergencias" class="modal-tab-btn is-active">Emergencias</button>
+        <button type="button" data-modal-tab="datos" class="modal-tab-btn">Mis datos</button>
+        <button type="button" data-modal-tab="respaldo" class="modal-tab-btn">Respaldo</button>
+      </div>
+
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast de confirmación -->
+  <div id="app-toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
